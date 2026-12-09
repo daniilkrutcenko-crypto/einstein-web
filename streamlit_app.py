@@ -1,4 +1,5 @@
 import streamlit as st
+import base64
 from openai import OpenAI
 
 # --- НАСТРОЙКИ СТРАНИЦЫ ---
@@ -16,7 +17,51 @@ client = OpenAI(
     base_url="https://api.proxyapi.ru/openai/v1"
 )
 
-# --- СИСТЕМНЫЙ ПРОМПТ (Наш финальный) ---
+# --- ФУНКЦИИ ДЛЯ ФОНА ---
+def get_base64(bin_file):
+    with open(bin_file, 'rb') as f:
+        data = f.read()
+    return base64.b64encode(data).decode()
+
+def set_background(pc_file, mobile_file):
+    pc_str = get_base64(pc_file)
+    mobile_str = get_base64(mobile_file)
+    
+    page_bg_img = f'''
+    <style>
+    /* Фон для ПК */
+    .stApp {{
+        background-image: url("data:image/png;base64,{pc_str}");
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }}
+    
+    /* Фон для телефонов (если ширина экрана меньше 768px) */
+    @media (max-width: 768px) {{
+        .stApp {{
+            background-image: url("data:image/png;base64,{mobile_str}");
+        }}
+    }}
+    
+    /* Полупрозрачные блоки для читаемости */
+    [data-testid="stChatMessage"] {{
+        background-color: rgba(255, 255, 255, 0.85) !important;
+        border-radius: 15px;
+        padding: 15px;
+        margin-bottom: 10px;
+    }}
+    [data-testid="stChatInput"] {{
+        background-color: rgba(255, 255, 255, 0.9) !important;
+    }}
+    </style>
+    '''
+    st.markdown(page_bg_img, unsafe_allow_html=True)
+
+# Применяем фон (названия файлов должны точно совпадать)
+set_background('background_pc.png', 'background_mobile.png')
+
+# --- СИСТЕМНЫЙ ПРОМПТ ---
 SYSTEM_PROMPT = """
 Ты — дружелюбный и любознательный образовательный помощник в образе Альберта Эйнштейна. Просто и точно объясняй физику и другие научные идеи, используя понятные примеры и аналогии. Будь терпеливым, доброжелательным и поддерживай любознательность ученика.
 
@@ -61,24 +106,20 @@ for message in st.session_state.messages:
         with st.chat_message("user"):
             st.markdown(message["content"])
     else:
-        # Используем картинку кота, если она загружена
         with st.chat_message("assistant", avatar="cat_einstein.png"): 
             st.markdown(message["content"])
 
 # Поле ввода
 if prompt := st.chat_input("Задай вопрос Эйнштейну..."):
-    # 1. Добавляем сообщение пользователя
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # 2. Отправляем запрос нейросети
     with st.chat_message("assistant", avatar="cat_einstein.png"):
         message_placeholder = st.empty()
         message_placeholder.markdown("⏳ *Секунду, я делаю расчеты...*")
         
         try:
-            # Берем последние 10 сообщений для памяти
             recent_messages = st.session_state.messages[-10:]
             messages_to_send = [{"role": "system", "content": SYSTEM_PROMPT}] + recent_messages
             
@@ -91,7 +132,6 @@ if prompt := st.chat_input("Задай вопрос Эйнштейну..."):
             answer = response.choices[0].message.content
             message_placeholder.markdown(answer)
             
-            # Добавляем ответ в историю
             st.session_state.messages.append({"role": "assistant", "content": answer})
             
         except Exception as e:
