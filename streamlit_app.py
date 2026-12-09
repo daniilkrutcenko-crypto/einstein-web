@@ -17,7 +17,7 @@ client = OpenAI(
     base_url="https://api.proxyapi.ru/openai/v1"
 )
 
-# --- ФУНКЦИИ ДЛЯ ФОНА ---
+# --- ФУНКЦИИ ДЛЯ ФОНА И СТИЛЕЙ ---
 def get_base64(bin_file):
     with open(bin_file, 'rb') as f:
         data = f.read()
@@ -37,28 +37,48 @@ def set_background(pc_file, mobile_file):
         background-attachment: fixed;
     }}
     
-    /* Фон для телефонов (если ширина экрана меньше 768px) */
+    /* Фон для телефонов */
     @media (max-width: 768px) {{
         .stApp {{
             background-image: url("data:image/png;base64,{mobile_str}");
         }}
     }}
     
-    /* Полупрозрачные блоки для читаемости */
+    /* --- ФИКС ТЕМНОЙ ТЕМЫ (Принудительный темный текст) --- */
+    .stApp, p, h1, h2, h3, h4, h5, h6, li, .stMarkdown, [data-testid="stSidebar"] * {{
+        color: #1E1E1E !important;
+    }}
+    
+    /* Полупрозрачные блоки для читаемости сообщений */
     [data-testid="stChatMessage"] {{
         background-color: rgba(255, 255, 255, 0.85) !important;
         border-radius: 15px;
         padding: 15px;
         margin-bottom: 10px;
     }}
+    
+    /* Поле ввода: светлый фон, темный текст */
     [data-testid="stChatInput"] {{
         background-color: rgba(255, 255, 255, 0.9) !important;
+    }}
+    [data-testid="stChatInput"] textarea {{
+        color: #1E1E1E !important;
+    }}
+    
+    /* Кнопка отправки */
+    [data-testid="stChatInput"] button {{
+        background-color: #f0f2f6 !important;
+    }}
+    
+    /* Боковая панель */
+    [data-testid="stSidebar"] {{
+        background-color: rgba(245, 245, 245, 0.95) !important;
     }}
     </style>
     '''
     st.markdown(page_bg_img, unsafe_allow_html=True)
 
-# Применяем фон (названия файлов должны точно совпадать)
+# Применяем фон (файлы должны лежать в папке проекта)
 set_background('background_pc.png', 'background_mobile.png')
 
 # --- СИСТЕМНЫЙ ПРОМПТ ---
